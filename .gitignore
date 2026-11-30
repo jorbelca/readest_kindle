@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+
+# Prepared third-party downloads are verified locally, not committed.
+preparacion/descargas/*
+!preparacion/descargas/.gitkeep

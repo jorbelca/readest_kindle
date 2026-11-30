@@ -1,0 +1,12 @@
+{
+  "device": "Kindle Paperwhite 7.ª generación (2015)",
+  "firmware": "5.16.2.1.1",
+  "files": [
+    {
+      "name": "descargas/wb2.zip",
+      "version": "v1.1.0",
+      "url": "https://github.com/KindleModding/Winterbreak2/releases/download/v1.1.0/wb2.zip",
+      "sha256": "9e85970902a1f2af6b4c3243755d80595dd36404b85083f8be8c65a69d04cfdf"
+    }
+  ]
+}
