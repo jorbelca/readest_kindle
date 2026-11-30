@@ -38,6 +38,34 @@ class VerifyManifestTests(unittest.TestCase):
         self.assertEqual(verified[0][0], Path("descargas/wb2.zip"))
         self.assertEqual(verified[0][1], hashlib.sha256(b"fixture package").hexdigest())
 
+    def test_verifies_every_file_in_manifest(self):
+        second_file = self.root / "descargas" / "otro.zip"
+        second_file.write_bytes(b"second fixture")
+        self.manifest_path.write_text(
+            json.dumps(
+                {
+                    "files": [
+                        {
+                            "name": "descargas/wb2.zip",
+                            "sha256": hashlib.sha256(self.file_path.read_bytes()).hexdigest(),
+                        },
+                        {
+                            "name": "descargas/otro.zip",
+                            "sha256": hashlib.sha256(second_file.read_bytes()).hexdigest(),
+                        },
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        verified = verify_manifest(self.manifest_path)
+
+        self.assertEqual(
+            [name for name, _ in verified],
+            [Path("descargas/wb2.zip"), Path("descargas/otro.zip")],
+        )
+
     def test_rejects_hash_mismatch(self):
         self.write_manifest(digest="0" * 64)
 
@@ -54,6 +82,12 @@ class VerifyManifestTests(unittest.TestCase):
         self.write_manifest(name="../fuera.zip")
 
         with self.assertRaisesRegex(ValueError, "fuera del directorio"):
+            verify_manifest(self.manifest_path)
+
+    def test_rejects_absolute_path(self):
+        self.write_manifest(name=str(self.file_path.resolve()))
+
+        with self.assertRaisesRegex(ValueError, "ruta relativa"):
             verify_manifest(self.manifest_path)
 
     def test_rejects_malformed_digest(self):
@@ -88,6 +122,20 @@ class VerifyManifestTests(unittest.TestCase):
                 verify_manifest(self.manifest_path)
         finally:
             outside.unlink(missing_ok=True)
+
+    def test_rejects_directory_symlink_that_escapes_preparation_root(self):
+        with tempfile.TemporaryDirectory() as outside:
+            outside_file = Path(outside) / "escape.zip"
+            outside_file.write_bytes(b"outside fixture")
+            link = self.root / "descargas" / "outside-dir"
+            link.symlink_to(outside, target_is_directory=True)
+            self.write_manifest(
+                name="descargas/outside-dir/escape.zip",
+                digest=hashlib.sha256(outside_file.read_bytes()).hexdigest(),
+            )
+
+            with self.assertRaisesRegex(ValueError, "fuera del directorio"):
+                verify_manifest(self.manifest_path)
 
     def test_cli_returns_success_for_verified_manifest(self):
         self.write_manifest()

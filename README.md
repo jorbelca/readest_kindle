@@ -34,9 +34,39 @@ esperado. Los archivos descargados se mantienen fuera del control de versiones;
 descarga únicamente desde la URL oficial fijada y verifica el hash antes de
 usarlos.
 
+### Formato del manifiesto
+
+Cada elemento de `files` debe incluir `name` y `sha256`:
+
+```json
+{
+  "files": [
+    {
+      "name": "descargas/paquete.zip",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    }
+  ]
+}
+```
+
+`name` es una ruta relativa al directorio donde reside el manifiesto.
+El verificador rechaza archivos ausentes, enlaces simbólicos y rutas que
+resuelvan fuera de ese directorio. `sha256` debe ser hexadecimal en minúsculas
+de 64 caracteres. Campos como `version` y `url` son informativos: no se usan
+para descargar ni autenticar el archivo.
+
 Una coincidencia de hash confirma que los bytes coinciden con el valor del
 manifiesto. Por sí sola no certifica que un archivo sea seguro ni sustituye la
 revisión de su origen y de las instrucciones oficiales vigentes.
+
+## Estructura actual
+
+- `verificar_manifest.py`: verificador local y su interfaz de línea de comandos.
+- `preparacion/manifest.json`: versión y hash fijados del paquete de preparación.
+- `preparacion/descargas/`: destino local de descargas; se excluye de Git.
+- `tests/`: pruebas unitarias con la biblioteca estándar de Python.
+- `plan-de-accion.md`: plan específico del dispositivo, conservado solo en la
+  copia local y excluido de Git.
 
 ## Tests
 
@@ -46,8 +76,9 @@ Ejecuta la suite estándar de Python:
 python3 -m unittest discover -s tests -v
 ```
 
-Los tests cubren hashes válidos e inválidos, archivos ausentes, manifiestos
-vacíos o mal formados y rutas que salen del directorio de preparación.
+Los tests cubren varios archivos, hashes válidos e inválidos, archivos
+ausentes, manifiestos vacíos o mal formados, rutas que salen del directorio de
+preparación y resultados de la CLI.
 
 ## Límites de seguridad y alcance
 
