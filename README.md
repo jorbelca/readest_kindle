@@ -15,9 +15,31 @@ aplicación real en el Kindle y validar primero un prototipo mínimo en el
 dispositivo. No se debe presentar la sincronización con KOReader como objetivo
 cumplido.
 
+## Sonda de compatibilidad web
+
+Se incluye una página estática para medir APIs y sintaxis del navegador del
+Kindle antes de elegir una ruta de ejecución:
+
+- Copia `probe/kindle-readest-probe.html` y `probe/feature-detection.js` juntos
+  al Kindle.
+- Abre `file:///mnt/us/kindle-readest-probe.html` en el navegador experimental.
+- Anota el user agent, las características disponibles y si la marca de
+  `localStorage` sobrevive al cerrar y volver a abrir la página.
+
+La sonda no hace peticiones de red ni modifica archivos de Readest. La apertura
+local está documentada por la comunidad para PW3, pero hay que verificarla en
+el firmware 5.16.2.1.1 del dispositivo objetivo. El resultado mide capacidades
+del navegador, no demuestra por sí solo que Readest pueda ejecutarse.
+
+La metadata del Readest upstream declara como objetivos Chrome 92, Firefox 92
+y Safari 15.2. Un informe comunitario sobre el navegador del PW3 documenta
+JavaScript limitado a ES5 en firmware 5.12.3; no es una medición del firmware
+5.16.2.1.1, por eso la sonda es el siguiente paso.
+
 ## Requisitos
 
 - Python 3.9 o posterior.
+- Node.js con el runner integrado `node:test` para probar la sonda.
 - No requiere paquetes externos.
 
 ## Verificar los archivos preparados
@@ -71,6 +93,7 @@ revisión de su origen y de las instrucciones oficiales vigentes.
 - `verificar_manifest.py`: verificador local y su interfaz de línea de comandos.
 - `preparacion/manifest.json`: versión y hash fijados del paquete de preparación.
 - `preparacion/descargas/`: destino local de descargas; se excluye de Git.
+- `probe/`: sonda web autocontenida para medir capacidades del navegador Kindle.
 - `tests/`: pruebas unitarias con la biblioteca estándar de Python.
 - `plan-de-accion.md`: plan específico del dispositivo, conservado solo en la
   copia local y excluido de Git.
@@ -88,11 +111,12 @@ Ejecuta la suite estándar de Python:
 
 ```sh
 python3 -m unittest discover -s tests -v
+node --test tests/*.test.cjs
 ```
 
-Los tests cubren varios archivos, hashes válidos e inválidos, archivos
-ausentes, manifiestos vacíos o mal formados, rutas que salen del directorio de
-preparación y resultados de la CLI.
+Los tests de Python cubren el manifiesto y los de Node prueban la detección de
+características con entornos de navegador simulados. La compatibilidad real del
+Kindle requiere abrir la sonda en el dispositivo.
 
 ## Límites de seguridad y alcance
 
@@ -112,4 +136,6 @@ preparación y resultados de la CLI.
 - [Prevención de actualizaciones de KindleModding](https://kindlemodding.org/jailbreaking/prevent-auto-update/)
 - [Instalación de KOReader con KPM](https://kindlemodding.org/jailbreaking/whats-next/getting-koreader/)
 - [Sincronización de Readest con KOReader](https://github.com/readest/readest/wiki/Sync-with-Koreader-devices)
+- [Readest: navegadores objetivo en package.json](https://github.com/readest/readest/blob/main/apps/readest-app/package.json)
+- [Sonda comunitaria del navegador PW3](https://github.com/martin-at-ipal/kindle-web-tools)
 - [Release de WinterBreak2 v1.1.0](https://github.com/KindleModding/Winterbreak2/releases/tag/v1.1.0)

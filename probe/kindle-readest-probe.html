@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prueba de compatibilidad Kindle / Readest</title>
+  <style>
+    body {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 1em;
+      color: #000;
+      background: #fff;
+      font: 20px/1.45 sans-serif;
+    }
+
+    h1 { font-size: 1.5em; }
+    h2 { margin-top: 1.5em; font-size: 1.15em; }
+    li { margin: 0.45em 0; }
+    button {
+      min-height: 48px;
+      margin: 0.3em 0.3em 0.3em 0;
+      padding: 0.5em 0.8em;
+      color: #000;
+      background: #fff;
+      border: 2px solid #000;
+      font: inherit;
+    }
+    code { overflow-wrap: anywhere; }
+    .note { border: 1px solid #000; padding: 0.7em; }
+  </style>
+</head>
+<body>
+  <h1>Prueba de compatibilidad Kindle / Readest</h1>
+  <p>Esta página no descarga ni envía datos. Comprueba APIs del navegador que
+    pueden ser necesarias para una aplicación web moderna como Readest.</p>
+
+  <h2>Motor detectado</h2>
+  <p id="user-agent">No se pudo leer el identificador del navegador.</p>
+
+  <h2>Características</h2>
+  <ol id="features"></ol>
+
+  <h2>Pruebas manuales</h2>
+  <p id="tap-result">Pulsa este botón para comprobar el evento táctil:</p>
+  <button id="tap-button" type="button">Probar toque</button>
+
+  <div class="note">
+    <p id="storage-result">Estado de la marca local no comprobado.</p>
+    <button id="save-marker" type="button">Guardar marca de prueba</button>
+    <button id="clear-marker" type="button">Borrar marca de prueba</button>
+    <p>Después de guardarla, cierra y vuelve a abrir esta página para comprobar
+      si el navegador conserva almacenamiento entre sesiones.</p>
+  </div>
+
+  <script src="feature-detection.js"></script>
+  <script>
+    (function () {
+      var featureList = document.getElementById('features');
+      var features = window.ReadestKindleFeatureDetection(window);
+      var i;
+      var item;
+      var row;
+      var status;
+      var markerKey = 'readest-kindle-compatibility-probe';
+
+      if (window.navigator && window.navigator.userAgent) {
+        document.getElementById('user-agent').textContent = window.navigator.userAgent;
+      }
+
+      for (i = 0; i < features.length; i += 1) {
+        item = features[i];
+        row = document.createElement('li');
+        row.appendChild(document.createTextNode(
+          item.label + ': ' + (item.available ? 'disponible' : 'no disponible')
+        ));
+        featureList.appendChild(row);
+      }
+
+      status = document.getElementById('storage-result');
+      function updateStorageStatus(message) {
+        status.textContent = message;
+      }
+
+      try {
+        updateStorageStatus(window.localStorage.getItem(markerKey) === 'saved'
+          ? 'La marca de prueba existe. El almacenamiento sobrevivió a una apertura anterior.'
+          : 'No hay marca previa. Guárdala y vuelve a abrir esta página para probar persistencia.');
+      } catch (error) {
+        updateStorageStatus('No se pudo leer localStorage: ' + error.message);
+      }
+
+      document.getElementById('save-marker').onclick = function () {
+        try {
+          window.localStorage.setItem(markerKey, 'saved');
+          updateStorageStatus('Marca guardada. Cierra y vuelve a abrir la página para probar persistencia.');
+        } catch (error) {
+          updateStorageStatus('No se pudo guardar en localStorage: ' + error.message);
+        }
+      };
+
+      document.getElementById('clear-marker').onclick = function () {
+        try {
+          window.localStorage.removeItem(markerKey);
+          updateStorageStatus('Marca de prueba borrada.');
+        } catch (error) {
+          updateStorageStatus('No se pudo borrar la marca: ' + error.message);
+        }
+      };
+
+      document.getElementById('tap-button').onclick = function () {
+        document.getElementById('tap-result').textContent =
+          'El navegador entregó el evento click al botón.';
+      };
+    }());
+  </script>
+</body>
+</html>
