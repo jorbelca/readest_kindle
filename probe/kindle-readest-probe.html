@@ -57,7 +57,8 @@
   <script>
     (function () {
       var featureList = document.getElementById('features');
-      var features = window.ReadestKindleFeatureDetection(window);
+      var detector = window.ReadestKindleFeatureDetection;
+      var features;
       var i;
       var item;
       var row;
@@ -68,6 +69,16 @@
         document.getElementById('user-agent').textContent = window.navigator.userAgent;
       }
 
+      if (typeof detector !== 'function') {
+        row = document.createElement('li');
+        row.appendChild(document.createTextNode(
+          'No se pudo cargar feature-detection.js. Copia ambos archivos juntos al Kindle.'
+        ));
+        featureList.appendChild(row);
+        return;
+      }
+
+      features = detector(window);
       for (i = 0; i < features.length; i += 1) {
         item = features[i];
         row = document.createElement('li');
