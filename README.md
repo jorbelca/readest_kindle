@@ -48,9 +48,11 @@ the Readest application and does not meet this project's goal.
 
 ## Kindle browser probe
 
-The probe checks browser syntax and APIs, displays the user agent, and lets you
-test touch input and whether `localStorage` survives reopening the page. It
-makes no network requests.
+The probe checks the 16 browser features used by the M1 route evaluator,
+displays screen dimensions, and lets you test touch input and whether
+`localStorage` survives reopening the page. Opened from `file://`, it makes no
+network requests. When served by the local collector, it sends a report only
+after you press the measurement button.
 
 1. Copy `probe/kindle-readest-probe.html` and `probe/feature-detection.js`
    together to the Kindle's USB storage root.
@@ -67,6 +69,18 @@ Opening a local HTML file is documented by the community for the PW3, but this
 probe has not yet been validated on firmware 5.16.2.1.1. It measures the
 browser; it does not prove that Readest will run there. The standalone
 JavaScript file must be copied beside the HTML file.
+
+To collect the probe over the same Wi-Fi network as the Kindle, run:
+
+```sh
+python3 tools/recolector.py
+```
+
+Open the printed, tokenized URL on the Kindle and tap **Medir y enviar
+resultado**. The server binds to a private LAN address, writes
+`evidencias/m1-sonda.json` only for a valid token and report, and stops with
+Ctrl-C. It does not expose a port to the internet. This Kindle measurement is
+the remaining manual part of milestone M1.
 
 ## Download integrity checker
 
@@ -128,6 +142,7 @@ environments. Actual Kindle compatibility must be checked on the device.
 | `probe/` | Offline browser compatibility probe |
 | `reader/` | EPUB reader prototype and progress persistence |
 | `vendor/foliate-js/` | Pinned Foliate engine submodule used by Readest |
+| `tools/recolector.py` | Token-protected local M1 probe collector |
 | `verificar_manifest.py` | Local SHA-256 manifest checker |
 | `preparacion/manifest.json` | Pinned preparation metadata |
 | `preparacion/descargas/` | Local downloads, excluded from Git |

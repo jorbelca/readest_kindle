@@ -28,18 +28,21 @@
     }
     code { overflow-wrap: anywhere; }
     .note { border: 1px solid #000; padding: 0.7em; }
+    .note[hidden], button[hidden] { display: none; }
   </style>
 </head>
 <body>
   <h1>Prueba de compatibilidad Kindle / Readest</h1>
-  <p>Esta página no descarga ni envía datos. Comprueba APIs del navegador que
-    pueden ser necesarias para una aplicación web moderna como Readest.</p>
+  <p>Comprueba el navegador sin modificar el Kindle. Abierta desde
+    <code>file://</code>, no realiza peticiones de red. Si la abres desde el
+    recolector local, solo enviará la medición cuando pulses el botón.</p>
 
   <h2>Motor detectado</h2>
   <p id="user-agent">No se pudo leer el identificador del navegador.</p>
 
   <h2>Características</h2>
   <ol id="features"></ol>
+  <p id="screen-result">Tamaño de pantalla no comprobado.</p>
 
   <h2>Pruebas manuales</h2>
   <p id="tap-result">Pulsa este botón para comprobar el evento táctil:</p>
@@ -51,6 +54,16 @@
     <button id="clear-marker" type="button">Borrar marca de prueba</button>
     <p>Después de guardarla, cierra y vuelve a abrir esta página para comprobar
       si el navegador conserva almacenamiento entre sesiones.</p>
+  </div>
+  <div id="collector-controls" class="note" hidden>
+    <p>La medición se enviará al recolector de esta red local.</p>
+    <label id="confirm-device-label" hidden>
+      <input id="confirm-device" type="checkbox">
+      Confirmo que esta página está abierta en un Kindle aunque el identificador
+      del navegador no lo indique.
+    </label>
+    <button id="send-report" type="button">Medir y enviar resultado</button>
+    <p id="report-result" aria-live="polite">Aún no se ha enviado ninguna medición.</p>
   </div>
 
   <script src="feature-detection.js"></script>
@@ -64,10 +77,24 @@
       var row;
       var status;
       var markerKey = 'readest-kindle-compatibility-probe';
+      var userAgent = window.navigator && window.navigator.userAgent
+        ? window.navigator.userAgent
+        : '';
+      var token = queryValue('token');
+      var contractFeatures = {};
 
-      if (window.navigator && window.navigator.userAgent) {
-        document.getElementById('user-agent').textContent = window.navigator.userAgent;
+      function queryValue(name) {
+        var expression = new RegExp('[?&]' + name + '=([^&]*)');
+        var match = expression.exec(window.location.search);
+        if (!match) return '';
+        try {
+          return decodeURIComponent(match[1].replace(/\+/g, ' '));
+        } catch (error) {
+          return '';
+        }
       }
+
+      document.getElementById('user-agent').textContent = userAgent || 'No disponible';
 
       if (typeof detector !== 'function') {
         row = document.createElement('li');
@@ -81,12 +108,17 @@
       features = detector(window);
       for (i = 0; i < features.length; i += 1) {
         item = features[i];
+        if (item.contract) contractFeatures[item.contract] = item.available;
         row = document.createElement('li');
         row.appendChild(document.createTextNode(
           item.label + ': ' + (item.available ? 'disponible' : 'no disponible')
         ));
         featureList.appendChild(row);
       }
+
+      document.getElementById('screen-result').textContent =
+        'Pantalla: ' + window.screen.width + ' × ' + window.screen.height
+        + ' px; DPR: ' + window.devicePixelRatio;
 
       status = document.getElementById('storage-result');
       function updateStorageStatus(message) {
@@ -123,6 +155,77 @@
         document.getElementById('tap-result').textContent =
           'El navegador entregó el evento click al botón.';
       };
+
+      if (token && window.location.protocol === 'http:') {
+        var controls = document.getElementById('collector-controls');
+        var confirmLabel = document.getElementById('confirm-device-label');
+        var reportButton = document.getElementById('send-report');
+        controls.hidden = false;
+        if (userAgent.toLowerCase().indexOf('kindle') === -1) {
+          confirmLabel.hidden = false;
+        }
+
+        reportButton.onclick = function () {
+          var confirmation = document.getElementById('confirm-device').checked;
+          if (userAgent.toLowerCase().indexOf('kindle') === -1 && !confirmation) {
+            document.getElementById('report-result').textContent =
+              'Confirma que esta medición procede de un Kindle antes de enviarla.';
+            return;
+          }
+          reportButton.disabled = true;
+          document.getElementById('report-result').textContent =
+            'Midiendo la carga de la imagen de prueba…';
+          measureImage(function (duration) {
+            sendReport(token, contractFeatures, duration, confirmation);
+          });
+        };
+      }
+
+      function measureImage(callback) {
+        var image;
+        var width = window.screen.width;
+        var height = window.screen.height;
+        var started = new Date().getTime();
+        if (typeof window.Image !== 'function') {
+          callback(null);
+          return;
+        }
+        image = new window.Image();
+        image.onload = function () {
+          callback(new Date().getTime() - started);
+        };
+        image.onerror = function () {
+          callback(null);
+        };
+        image.src = '/pantalla.png?token=' + encodeURIComponent(token)
+          + '&ancho=' + encodeURIComponent(width)
+          + '&alto=' + encodeURIComponent(height);
+      }
+
+      function sendReport(tokenValue, characteristics, duration, confirmation) {
+        var payload = {
+          caracteristicas: characteristics,
+          pantalla: {
+            ancho: window.screen.width,
+            alto: window.screen.height,
+            dpr: window.devicePixelRatio
+          },
+          rendimiento_img_ms: duration,
+          confirmacion_usuario: confirmation
+        };
+        var receipt = new window.Image();
+        receipt.onload = function () {
+          document.getElementById('report-result').textContent =
+            'Medición recibida. El recolector guardó evidencias/m1-sonda.json.';
+        };
+        receipt.onerror = function () {
+          document.getElementById('report-result').textContent =
+            'El recolector rechazó la medición. Comprueba el token y vuelve a intentarlo.';
+          document.getElementById('send-report').disabled = false;
+        };
+        receipt.src = '/reporte?token=' + encodeURIComponent(tokenValue)
+          + '&payload=' + encodeURIComponent(JSON.stringify(payload));
+      }
     }());
   </script>
 </body>

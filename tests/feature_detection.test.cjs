@@ -9,25 +9,38 @@ function makeEnvironment(overrides = {}) {
   function Element() {}
   Element.prototype.attachShadow = function () {};
 
+  const storageValues = new Map();
+  const style = {
+    display: '',
+    columnCount: '',
+    webkitColumnCount: ''
+  };
+
   return Object.assign({
     Function,
     Promise,
     fetch: function () {},
+    XMLHttpRequest: function () {},
     URL: function () {},
     Blob,
     Element,
     document: {
-      createElement() {
-        return { noModule: true };
+      createElement(name) {
+        return name === 'script' ? { noModule: true } : { style };
       }
     },
     customElements: { define: function () {} },
     Uint8Array,
     WebAssembly,
     indexedDB: {},
-    localStorage: {},
-    navigator: { serviceWorker: {} },
+    localStorage: {
+      getItem: (key) => storageValues.get(key) ?? null,
+      setItem: (key, value) => storageValues.set(key, value),
+      removeItem: (key) => storageValues.delete(key)
+    },
+    navigator: { serviceWorker: {}, maxTouchPoints: 1 },
     FileReader: function () {},
+    MutationObserver: function () {},
     Event: function Event(type) {
       this.type = type;
     },
@@ -51,6 +64,13 @@ test('reports available APIs and modern syntax', () => {
   assert.equal(featureById(features, 'custom-elements').available, true);
   assert.equal(featureById(features, 'shadow-dom').available, true);
   assert.equal(featureById(features, 'blob-arraybuffer').available, true);
+  assert.equal(featureById(features, 'xhr').available, true);
+  assert.equal(featureById(features, 'mutation-observer').available, true);
+  assert.equal(featureById(features, 'css-flexbox').available, true);
+  assert.equal(featureById(features, 'css-grid').available, true);
+  assert.equal(featureById(features, 'css-columns').available, true);
+  assert.equal(featureById(features, 'localstorage').available, true);
+  assert.equal(featureById(features, 'touch-events').available, true);
   assert.equal(featureById(features, 'webassembly').available, true);
   assert.equal(featureById(features, 'event-constructor').available, true);
 });
@@ -70,6 +90,8 @@ test('reports missing browser APIs and syntax without throwing', () => {
     document: undefined,
     customElements: undefined,
     Element: undefined,
+    XMLHttpRequest: undefined,
+    MutationObserver: undefined,
     navigator: {},
     Event: undefined,
     ontouchstart: undefined
@@ -85,9 +107,15 @@ test('reports missing browser APIs and syntax without throwing', () => {
   assert.equal(featureById(features, 'custom-elements').available, false);
   assert.equal(featureById(features, 'shadow-dom').available, false);
   assert.equal(featureById(features, 'blob-arraybuffer').available, false);
+  assert.equal(featureById(features, 'xhr').available, false);
+  assert.equal(featureById(features, 'mutation-observer').available, false);
+  assert.equal(featureById(features, 'css-flexbox').available, false);
+  assert.equal(featureById(features, 'css-grid').available, false);
+  assert.equal(featureById(features, 'css-columns').available, false);
+  assert.equal(featureById(features, 'localstorage').available, true);
+  assert.equal(featureById(features, 'touch-events').available, false);
   assert.equal(featureById(features, 'service-worker').available, false);
   assert.equal(featureById(features, 'event-constructor').available, false);
-  assert.equal(featureById(features, 'touch-events').available, false);
 });
 
 test('reports inaccessible browser properties as unavailable', () => {
@@ -101,4 +129,20 @@ test('reports inaccessible browser properties as unavailable', () => {
   const features = detectFeatures(environment);
 
   assert.equal(featureById(features, 'localstorage').available, false);
+});
+
+test('exposes all 16 features required by the M1 evidence contract', () => {
+  const expected = [
+    'es2015_sintaxis', 'modulos_es', 'promesas', 'fetch', 'xhr',
+    'custom_elements', 'shadow_dom', 'blob_arraybuffer', 'filereader',
+    'mutation_observer', 'typed_arrays', 'css_flexbox', 'css_grid',
+    'css_columnas', 'eventos_tactiles', 'localstorage'
+  ];
+  const features = detectFeatures(makeEnvironment());
+  const actual = features
+    .filter((feature) => feature.contract)
+    .map((feature) => feature.contract)
+    .sort();
+
+  assert.deepEqual(actual, expected.slice().sort());
 });
