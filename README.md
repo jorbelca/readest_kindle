@@ -1,12 +1,19 @@
 # Readest Kindle
 
-Utilidades pequeñas para preparar y verificar, desde el ordenador, algunos
-archivos que podrían usarse al configurar KOReader en un Kindle y sincronizar
-su progreso de lectura con Readest.
+El objetivo del proyecto es conseguir ejecutar la aplicación **Readest en un
+Kindle Paperwhite**. Ese es el resultado esperado; todavía no está conseguido
+ni hay una solución de ejecución implementada en este repositorio.
 
-El proyecto está en una fase inicial: por ahora incluye un manifiesto con una
-versión fijada de WinterBreak2 y un verificador local de SHA-256. No ejecuta un
-jailbreak, no instala KOReader ni accede al Kindle conectado.
+El estado actual es preparatorio: hay un manifiesto de una descarga fijada y un
+verificador local de SHA-256. La investigación anterior consideró KOReader y
+su sincronización con Readest como alternativa temporal, pero esa opción no
+equivale a ejecutar Readest en el Kindle. El repositorio todavía no ejecuta
+Readest, no instala KOReader ni accede al dispositivo conectado.
+
+El siguiente trabajo es identificar una vía técnica viable para ejecutar la
+aplicación real en el Kindle y validar primero un prototipo mínimo en el
+dispositivo. No se debe presentar la sincronización con KOReader como objetivo
+cumplido.
 
 ## Requisitos
 
@@ -68,6 +75,13 @@ revisión de su origen y de las instrucciones oficiales vigentes.
 - `plan-de-accion.md`: plan específico del dispositivo, conservado solo en la
   copia local y excluido de Git.
 
+## Criterio de éxito
+
+El objetivo solo se considerará alcanzado cuando la aplicación Readest (o una
+adaptación real de su aplicación) arranque y permita leer en el Kindle. Instalar
+KOReader, sincronizar progreso o verificar paquetes son tareas auxiliares, no
+un sustituto de ese resultado.
+
 ## Tests
 
 Ejecuta la suite estándar de Python:
@@ -82,10 +96,11 @@ preparación y resultados de la CLI.
 
 ## Límites de seguridad y alcance
 
-- No conectes el programa a la unidad del Kindle ni ejecutes archivos en el
-  dispositivo desde aquí.
+- El verificador actual no monta, lee ni modifica la unidad del Kindle.
 - No automatiza el jailbreak, el relleno de almacenamiento, cambios de
-  firmware, instalaciones ni ajustes de red.
+  firmware, instalaciones ni ajustes de red. Cualquier preparación o prueba
+  futura en el dispositivo requiere confirmar primero compatibilidad y seguir
+  las guías oficiales vigentes.
 - Comprueba la compatibilidad del modelo y firmware y sigue las guías oficiales
   actuales antes de cualquier operación manual.
 - Los datos del manifiesto describen un dispositivo objetivo; no implican que
