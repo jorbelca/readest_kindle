@@ -4,3 +4,6 @@ __pycache__/
 # Prepared third-party downloads are verified locally, not committed.
 preparacion/descargas/*
 !preparacion/descargas/.gitkeep
+
+# Local device-specific plan; keep it out of the repository.
+/plan-de-accion.md
