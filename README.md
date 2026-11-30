@@ -1,141 +1,128 @@
 # Readest Kindle
 
-El objetivo del proyecto es conseguir ejecutar la aplicación **Readest en un
-Kindle Paperwhite**. Ese es el resultado esperado; todavía no está conseguido
-ni hay una solución de ejecución implementada en este repositorio.
+### Bringing Readest to the Kindle Paperwhite
 
-El estado actual es preparatorio: hay un manifiesto de una descarga fijada y un
-verificador local de SHA-256. La investigación anterior consideró KOReader y
-su sincronización con Readest como alternativa temporal, pero esa opción no
-equivale a ejecutar Readest en el Kindle. El repositorio todavía no ejecuta
-Readest, no instala KOReader ni accede al dispositivo conectado.
+This project explores how to run the **Readest application on a Kindle
+Paperwhite**. That is the goal—not simply installing KOReader or syncing reading
+progress with Readest.
 
-El siguiente trabajo es identificar una vía técnica viable para ejecutar la
-aplicación real en el Kindle y validar primero un prototipo mínimo en el
-dispositivo. No se debe presentar la sincronización con KOReader como objetivo
-cumplido.
+> **Status: early feasibility work.** There is no Kindle-ready Readest build yet.
+> This repository currently contains a browser compatibility probe and a small
+> download-integrity checker to support the investigation.
 
-## Sonda de compatibilidad web
+## Why test the browser first?
 
-Se incluye una página estática para medir APIs y sintaxis del navegador del
-Kindle antes de elegir una ruta de ejecución:
+Readest's upstream web app targets Chrome 92, Firefox 92, and Safari 15.2.
+Community documentation for a PW3 running firmware 5.12.3 reports a much older
+browser with JavaScript limited to ES5. That report does **not** cover the
+target device's firmware (5.16.2.1.1), so the actual browser capabilities need
+to be measured before choosing an implementation path.
 
-- Copia `probe/kindle-readest-probe.html` y `probe/feature-detection.js` juntos
-  al Kindle.
-- Abre `file:///mnt/us/kindle-readest-probe.html` en el navegador experimental.
-- Anota el user agent, las características disponibles y si la marca de
-  `localStorage` sobrevive al cerrar y volver a abrir la página.
+The KOReader integration is a possible interim workaround, but it does not run
+the Readest application and does not meet this project's goal.
 
-La sonda no hace peticiones de red ni modifica archivos de Readest. La apertura
-local está documentada por la comunidad para PW3, pero hay que verificarla en
-el firmware 5.16.2.1.1 del dispositivo objetivo. El resultado mide capacidades
-del navegador, no demuestra por sí solo que Readest pueda ejecutarse.
+## Kindle browser probe
 
-La metadata del Readest upstream declara como objetivos Chrome 92, Firefox 92
-y Safari 15.2. Un informe comunitario sobre el navegador del PW3 documenta
-JavaScript limitado a ES5 en firmware 5.12.3; no es una medición del firmware
-5.16.2.1.1, por eso la sonda es el siguiente paso.
+The probe checks browser syntax and APIs, displays the user agent, and lets you
+test touch input and whether `localStorage` survives reopening the page. It
+makes no network requests.
 
-## Requisitos
+1. Copy `probe/kindle-readest-probe.html` and `probe/feature-detection.js`
+   together to the Kindle's USB storage root.
+2. Open the Experimental Browser and visit:
 
-- Python 3.9 o posterior.
-- Node.js con el runner integrado `node:test` para probar la sonda.
-- No requiere paquetes externos.
+   ```text
+   file:///mnt/us/kindle-readest-probe.html
+   ```
 
-## Verificar los archivos preparados
+3. Record the user agent and feature results. Save the test marker, close and
+   reopen the page, then check whether the marker remains.
 
-Desde la raíz del proyecto:
+Opening a local HTML file is documented by the community for the PW3, but this
+probe has not yet been validated on firmware 5.16.2.1.1. It measures the
+browser; it does not prove that Readest will run there. The standalone
+JavaScript file must be copied beside the HTML file.
+
+## Download integrity checker
+
+The checker verifies local files against the SHA-256 values in
+`preparacion/manifest.json`. From the repository root, run:
 
 ```sh
 python3 verificar_manifest.py
 ```
 
-El comando lee `preparacion/manifest.json` y comprueba que cada archivo
-referenciado existe dentro de la carpeta de preparación y coincide con el
-SHA-256 fijado. Se puede indicar otro manifiesto:
+To check a different manifest:
 
 ```sh
-python3 verificar_manifest.py ruta/al/manifest.json
+python3 verificar_manifest.py path/to/manifest.json
 ```
 
-El manifiesto registra el nombre relativo, versión, URL oficial y hash
-esperado. Los archivos descargados se mantienen fuera del control de versiones;
-descarga únicamente desde la URL oficial fijada y verifica el hash antes de
-usarlos.
-
-### Formato del manifiesto
-
-Cada elemento de `files` debe incluir `name` y `sha256`:
+Each entry in `files` must contain a `name` relative to the manifest directory
+and a lowercase, 64-character hexadecimal `sha256` digest:
 
 ```json
 {
   "files": [
     {
-      "name": "descargas/paquete.zip",
+      "name": "descargas/package.zip",
       "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
     }
   ]
 }
 ```
 
-`name` es una ruta relativa al directorio donde reside el manifiesto.
-El verificador rechaza archivos ausentes, enlaces simbólicos y rutas que
-resuelvan fuera de ese directorio. `sha256` debe ser hexadecimal en minúsculas
-de 64 caracteres. Campos como `version` y `url` son informativos: no se usan
-para descargar ni autenticar el archivo.
+The checker rejects missing files, symbolic links, paths that resolve outside
+the preparation directory, and mismatched hashes. Metadata such as `version`
+and `url` is informational; the checker does not download files or authenticate
+their source. A matching hash confirms only that the file matches the pinned
+value—it does not establish that the file is safe.
 
-Una coincidencia de hash confirma que los bytes coinciden con el valor del
-manifiesto. Por sí sola no certifica que un archivo sea seguro ni sustituye la
-revisión de su origen y de las instrucciones oficiales vigentes.
+## Development
 
-## Estructura actual
+Requirements:
 
-- `verificar_manifest.py`: verificador local y su interfaz de línea de comandos.
-- `preparacion/manifest.json`: versión y hash fijados del paquete de preparación.
-- `preparacion/descargas/`: destino local de descargas; se excluye de Git.
-- `probe/`: sonda web autocontenida para medir capacidades del navegador Kindle.
-- `tests/`: pruebas unitarias con la biblioteca estándar de Python.
-- `plan-de-accion.md`: plan específico del dispositivo, conservado solo en la
-  copia local y excluido de Git.
+- Python 3.9 or later
+- Node.js with the built-in `node:test` runner
 
-## Criterio de éxito
-
-El objetivo solo se considerará alcanzado cuando la aplicación Readest (o una
-adaptación real de su aplicación) arranque y permita leer en el Kindle. Instalar
-KOReader, sincronizar progreso o verificar paquetes son tareas auxiliares, no
-un sustituto de ese resultado.
-
-## Tests
-
-Ejecuta la suite estándar de Python:
+Run the test suites:
 
 ```sh
 python3 -m unittest discover -s tests -v
 node --test tests/*.test.cjs
 ```
 
-Los tests de Python cubren el manifiesto y los de Node prueban la detección de
-características con entornos de navegador simulados. La compatibilidad real del
-Kindle requiere abrir la sonda en el dispositivo.
+The Python tests cover manifest verification and CLI behavior. The Node tests
+exercise browser feature detection using simulated environments. Actual Kindle
+compatibility must be checked on the device.
 
-## Límites de seguridad y alcance
+## Repository layout
 
-- El verificador actual no monta, lee ni modifica la unidad del Kindle.
-- No automatiza el jailbreak, el relleno de almacenamiento, cambios de
-  firmware, instalaciones ni ajustes de red. Cualquier preparación o prueba
-  futura en el dispositivo requiere confirmar primero compatibilidad y seguir
-  las guías oficiales vigentes.
-- Comprueba la compatibilidad del modelo y firmware y sigue las guías oficiales
-  actuales antes de cualquier operación manual.
-- Los datos del manifiesto describen un dispositivo objetivo; no implican que
-  el dispositivo haya sido modificado.
+| Path | Purpose |
+| --- | --- |
+| `probe/` | Offline browser compatibility probe |
+| `verificar_manifest.py` | Local SHA-256 manifest checker |
+| `preparacion/manifest.json` | Pinned preparation metadata |
+| `preparacion/descargas/` | Local downloads, excluded from Git |
+| `tests/` | Python and Node tests |
+| `plan-de-accion.md` | Device-specific plan, kept locally and excluded from Git |
 
-## Referencias oficiales
+## Safety and scope
 
-- [Guía WinterBreak2 de KindleModding](https://kindlemodding.org/jailbreaking/WinterBreak2/)
-- [Prevención de actualizaciones de KindleModding](https://kindlemodding.org/jailbreaking/prevent-auto-update/)
-- [Instalación de KOReader con KPM](https://kindlemodding.org/jailbreaking/whats-next/getting-koreader/)
-- [Sincronización de Readest con KOReader](https://github.com/readest/readest/wiki/Sync-with-Koreader-devices)
-- [Readest: navegadores objetivo en package.json](https://github.com/readest/readest/blob/main/apps/readest-app/package.json)
-- [Sonda comunitaria del navegador PW3](https://github.com/martin-at-ipal/kindle-web-tools)
-- [Release de WinterBreak2 v1.1.0](https://github.com/KindleModding/Winterbreak2/releases/tag/v1.1.0)
+- The checker does not mount, read, or modify Kindle storage.
+- The probe does not jailbreak the device, change firmware, install software, or
+  access the network.
+- Any device preparation or installation must be checked against current
+  compatibility information and official instructions first.
+- The device details in the manifest identify a target configuration; they do
+  not mean the Kindle has been modified.
+
+## References
+
+- [Readest upstream browser targets](https://github.com/readest/readest/blob/main/apps/readest-app/package.json)
+- [Community PW3 browser investigation](https://github.com/martin-at-ipal/kindle-web-tools)
+- [WinterBreak2 guide](https://kindlemodding.org/jailbreaking/WinterBreak2/)
+- [Preventing automatic Kindle updates](https://kindlemodding.org/jailbreaking/prevent-auto-update/)
+- [Installing KOReader with KPM](https://kindlemodding.org/jailbreaking/whats-next/getting-koreader/)
+- [Readest and KOReader synchronization](https://github.com/readest/readest/wiki/Sync-with-Koreader-devices)
+- [WinterBreak2 v1.1.0 release](https://github.com/KindleModding/Winterbreak2/releases/tag/v1.1.0)
