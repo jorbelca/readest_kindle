@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff">
+  <title>Readest Kindle — EPUB reader prototype</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 18px/1.4 sans-serif;
+      color: #000;
+      background: #fff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+    }
+
+    header, footer {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem;
+      border-bottom: 1px solid #000;
+    }
+
+    footer {
+      border-top: 1px solid #000;
+      border-bottom: 0;
+    }
+
+    button, .open-button, select {
+      min-height: 48px;
+      padding: 0.5rem 0.7rem;
+      border: 2px solid #000;
+      border-radius: 0;
+      color: #000;
+      background: #fff;
+      font: inherit;
+    }
+
+    button:disabled, select:disabled {
+      color: #666;
+    }
+
+    .open-button {
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    #book-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    #book-title {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    main {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      padding: 1rem;
+    }
+
+    #empty-state {
+      max-width: 34rem;
+      margin: 2rem auto;
+      text-align: center;
+    }
+
+    foliate-view {
+      position: absolute;
+      inset: 0;
+      display: block;
+    }
+
+    foliate-view[hidden] { display: none; }
+
+    #status {
+      min-height: 1.5em;
+      margin: 0;
+      padding: 0.25rem 0.75rem;
+    }
+
+    progress { flex: 1; min-width: 3rem; }
+    #progress-label { min-width: 3.5em; text-align: right; }
+
+    @media (max-width: 520px) {
+      :root { font-size: 16px; }
+      header { flex-wrap: wrap; }
+      #book-title { min-width: 6rem; }
+      #toc { max-width: 9rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <label class="open-button" for="book-input">Open EPUB</label>
+    <input id="book-input" type="file" accept=".epub,application/epub+zip">
+    <button id="previous" type="button" disabled>Previous</button>
+    <button id="next" type="button" disabled>Next</button>
+    <select id="toc" aria-label="Table of contents" disabled>
+      <option value="">Contents</option>
+    </select>
+    <strong id="book-title">Readest Kindle</strong>
+  </header>
+  <main>
+    <p id="empty-state">Choose an EPUB file to start reading. This first
+      prototype uses Readest's Foliate reading engine and supports EPUB only.</p>
+    <foliate-view id="reader" hidden></foliate-view>
+  </main>
+  <p id="status" role="status" aria-live="polite">
+    Early prototype — Kindle browser compatibility is not yet verified.
+  </p>
+  <footer>
+    <progress id="progress" max="1" value="0" aria-label="Reading progress"></progress>
+    <span id="progress-label">0%</span>
+  </footer>
+  <script nomodule>
+    document.getElementById('status').textContent =
+      'This browser does not support JavaScript modules required by the reading engine.';
+  </script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -6,9 +6,9 @@ This project explores how to run the **Readest application on a Kindle
 Paperwhite**. That is the goal—not simply installing KOReader or syncing reading
 progress with Readest.
 
-> **Status: early feasibility work.** There is no Kindle-ready Readest build yet.
-> This repository currently contains a browser compatibility probe and a small
-> download-integrity checker to support the investigation.
+> **Status: early prototype.** The repository now includes a first EPUB reader
+> using the same Foliate engine embedded by Readest. It is not the full Readest
+> application and has not been validated on Kindle hardware.
 
 ## Why test the browser first?
 
@@ -16,7 +16,32 @@ Readest's upstream web app targets Chrome 92, Firefox 92, and Safari 15.2.
 Community documentation for a PW3 running firmware 5.12.3 reports a much older
 browser with JavaScript limited to ES5. That report does **not** cover the
 target device's firmware (5.16.2.1.1), so the actual browser capabilities need
-to be measured before choosing an implementation path.
+to be measured before choosing an implementation path. The current reader
+engine also requires JavaScript modules, Custom Elements, Shadow DOM, and
+`Blob.arrayBuffer()`.
+
+## EPUB reader prototype
+
+The prototype uses the `readest/foliate-js` revision embedded by Readest, pinned
+as a Git submodule. It currently opens EPUB files, provides previous/next and
+table-of-contents navigation, and stores the reading position in browser
+`localStorage` for that file.
+
+Foliate is distributed under the MIT license; its upstream license and
+copyright notice are retained in the submodule.
+
+Clone with the submodule and serve the project over HTTP:
+
+```sh
+git clone --recurse-submodules https://github.com/jorbelca/readest_kindle.git
+cd readest_kindle
+python3 -m http.server 8000
+```
+
+Open `http://localhost:8000/reader/` and choose an EPUB. The engine is served
+locally; the prototype does not upload the book. Kindle compatibility remains
+unverified. Use the browser probe below to check the required runtime APIs on
+the target device before treating this as a Kindle-ready application.
 
 The KOReader integration is a possible interim workaround, but it does not run
 the Readest application and does not meet this project's goal.
@@ -89,18 +114,20 @@ Run the test suites:
 
 ```sh
 python3 -m unittest discover -s tests -v
-node --test tests/*.test.cjs
+node --test tests/*.test.cjs tests/*.test.mjs
 ```
 
 The Python tests cover manifest verification and CLI behavior. The Node tests
-exercise browser feature detection using simulated environments. Actual Kindle
-compatibility must be checked on the device.
+cover progress persistence and browser feature detection using simulated
+environments. Actual Kindle compatibility must be checked on the device.
 
 ## Repository layout
 
 | Path | Purpose |
 | --- | --- |
 | `probe/` | Offline browser compatibility probe |
+| `reader/` | EPUB reader prototype and progress persistence |
+| `vendor/foliate-js/` | Pinned Foliate engine submodule used by Readest |
 | `verificar_manifest.py` | Local SHA-256 manifest checker |
 | `preparacion/manifest.json` | Pinned preparation metadata |
 | `preparacion/descargas/` | Local downloads, excluded from Git |
