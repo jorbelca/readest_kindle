@@ -1,0 +1,21 @@
+{
+  "hito": "M2",
+  "estado": "propuesta_sin_aprobar",
+  "ruta_recomendada": "C_RENDER_REMOTO",
+  "aprobado_por": null,
+  "acepta_limitaciones": null,
+  "alcance_propuesto": "Readest real se ejecuta en el Mac; el Kindle muestra páginas renderizadas y envía controles por la red local.",
+  "umbrales_sugeridos_no_aprobados": {
+    "cambio_pagina_p50_ms": 3000,
+    "cambio_pagina_p95_ms": 6000,
+    "sesion_minutos_min": 30,
+    "muestras_min": 20
+  },
+  "justificacion": [
+    "Ventaja: es la única ruta medida y viable que ejecuta Readest, y no depende de las APIs modernas que faltan en el navegador Kindle.",
+    "Coste: requiere el Mac encendido, la misma red local y un servidor de renderizado durante cada sesión.",
+    "Riesgo: latencia, ghosting, batería y estabilidad todavía no se han medido; deben evaluarse en M5.",
+    "Límite del objetivo: Readest se ejecutaría en el Mac, no en el Kindle; la ruta solo alcanza el nivel remoto.",
+    "Evidencia M1: C_RENDER_REMOTO viable; A_WEB_DIRECTA y B_WEB_ADAPTADA descartadas; D_KOREADER_SYNC no ejecuta Readest y E_LINUX_CHROOT no es evaluable."
+  ]
+}

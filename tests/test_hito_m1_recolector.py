@@ -15,7 +15,7 @@ from tools.recolector import create_server
 CARACTERISTICAS = {
     name: False for name in decidir_ruta.CARACTERISTICAS
 }
-PANTALLA = {"ancho": 1072, "alto": 1448, "dpr": 1}
+PANTALLA = {"ancho": 1072, "alto": 1448, "dpr": 1, "dpr_estimado": True}
 PAYLOAD = {
     "caracteristicas": CARACTERISTICAS,
     "pantalla": PANTALLA,
@@ -47,19 +47,39 @@ class RecolectorM1Test(unittest.TestCase):
         self.server.server_close()
         self.thread.join(timeout=2)
 
-    def _request(self, path, user_agent="Mozilla/5.0 Kindle/3.0+"):
+    def _request(self, path, user_agent="Mozilla/5.0 Kindle/3.0+", cookie=None):
         connection = http.client.HTTPConnection(
             self.server.server_address[0], self.server.server_port, timeout=3
         )
         self.addCleanup(connection.close)
-        connection.request("GET", path, headers={"User-Agent": user_agent})
+        headers = {"User-Agent": user_agent}
+        if cookie:
+            headers["Cookie"] = cookie
+        connection.request("GET", path, headers=headers)
         response = connection.getresponse()
-        return response.status, response.getheader("Content-Type"), response.read()
+        return (
+            response.status,
+            response.getheader("Content-Type"),
+            response.read(),
+            response.getheader("Set-Cookie"),
+        )
 
-    def test_valid_report_uses_http_user_agent_and_matches_route_contract(self):
-        path = "/reporte?token=" + self.token + "&payload=" + quote(json.dumps(PAYLOAD))
+    def test_short_probe_url_sets_http_only_cookie_without_exposing_token(self):
+        status, content_type, body, set_cookie = self._request("/")
 
-        status, content_type, _ = self._request(path)
+        self.assertEqual(status, 200)
+        self.assertEqual(content_type, "text/html; charset=utf-8")
+        self.assertIn(b"ReadestKindleCollectorEnabled = true", body)
+        self.assertNotIn(self.token.encode(), body)
+        self.assertIn(f"m1_session={self.token}", set_cookie)
+        self.assertIn("HttpOnly", set_cookie)
+
+    def test_valid_report_uses_cookie_and_http_user_agent(self):
+        path = "/reporte?payload=" + quote(json.dumps(PAYLOAD))
+
+        status, content_type, _, _ = self._request(
+            path, cookie=f"m1_session={self.token}"
+        )
 
         self.assertEqual(status, 200)
         self.assertEqual(content_type, "image/png")
@@ -68,21 +88,37 @@ class RecolectorM1Test(unittest.TestCase):
         self.assertNotEqual(report["user_agent"], PAYLOAD["user_agent"])
         self.assertEqual(report["origen"], "recolector")
         self.assertEqual(report["red"], "lan")
+        self.assertTrue(report["pantalla"]["dpr_estimado"])
         self.assertEqual(decidir_ruta.validar_sonda(report), [])
 
-    def test_invalid_token_is_forbidden_and_creates_no_evidence(self):
-        path = "/reporte?token=incorrecto&payload=" + quote(json.dumps(PAYLOAD))
+    def test_missing_session_cookie_is_forbidden_and_creates_no_evidence(self):
+        path = "/reporte?payload=" + quote(json.dumps(PAYLOAD))
 
-        status, _, _ = self._request(path)
+        status, _, _, _ = self._request(path)
 
         self.assertEqual(status, 403)
         self.assertFalse(self.evidence.exists())
         self.assertFalse(self.evidence.parent.exists())
 
-    def test_screen_image_is_grayscale_png_with_requested_dimensions(self):
-        path = f"/pantalla.png?token={self.token}&ancho=2&alto=3"
+    def test_report_without_required_device_pixel_ratio_is_rejected(self):
+        payload = dict(PAYLOAD)
+        payload["pantalla"] = {"ancho": 1072, "alto": 1448}
+        path = "/reporte?payload=" + quote(json.dumps(payload))
 
-        status, content_type, image = self._request(path)
+        status, _, body, _ = self._request(
+            path, cookie=f"m1_session={self.token}"
+        )
+
+        self.assertEqual(status, 400)
+        self.assertIn("pantalla.dpr debe ser un número positivo".encode("utf-8"), body)
+        self.assertFalse(self.evidence.exists())
+
+    def test_screen_image_is_grayscale_png_with_requested_dimensions(self):
+        path = "/pantalla.png?ancho=2&alto=3"
+
+        status, content_type, image, _ = self._request(
+            path, cookie=f"m1_session={self.token}"
+        )
 
         self.assertEqual(status, 200)
         self.assertEqual(content_type, "image/png")

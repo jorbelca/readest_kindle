@@ -126,6 +126,25 @@
     }
   }
 
+  function getScreenMetrics(environment) {
+    var ratio;
+    var estimated;
+    try {
+      ratio = environment.devicePixelRatio;
+    } catch (error) {
+      ratio = null;
+    }
+    estimated = typeof ratio !== 'number' || !isFinite(ratio) || ratio <= 0;
+    return {
+      ancho: environment.screen.width,
+      alto: environment.screen.height,
+      dpr: estimated ? 1 : ratio,
+      dpr_estimado: estimated
+    };
+  }
+
+  detectFeatures.getScreenMetrics = getScreenMetrics;
+
   return [
     { id: 'arrow', contract: 'es2015_sintaxis', label: 'Sintaxis ES2015', available: canParse('return (() => 1)();') },
     { id: 'async', label: 'Sintaxis async/await', available: canParse('return (async function () { await 1; });') },

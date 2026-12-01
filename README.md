@@ -52,7 +52,10 @@ The probe checks the 16 browser features used by the M1 route evaluator,
 displays screen dimensions, and lets you test touch input and whether
 `localStorage` survives reopening the page. Opened from `file://`, it makes no
 network requests. When served by the local collector, it sends a report only
-after you press the measurement button.
+after you press the measurement button. If the browser does not expose
+`devicePixelRatio`, the report uses `1` as an explicit estimate and marks
+`pantalla.dpr_estimado` as `true`; it does not present that fallback as a
+device measurement.
 
 1. Copy `probe/kindle-readest-probe.html` and `probe/feature-detection.js`
    together to the Kindle's USB storage root.
@@ -76,8 +79,12 @@ To collect the probe over the same Wi-Fi network as the Kindle, run:
 python3 tools/recolector.py
 ```
 
-Open the printed, tokenized URL on the Kindle and tap **Medir y enviar
-resultado**. The server binds to a private LAN address, writes
+Open the short URL printed by the collector on the Kindle and tap **Medir y
+enviar resultado**. No token needs to be typed: the server sets a session
+cookie automatically, and the report/image requests use it in the background.
+The default port is 8000; if it is already occupied, use
+`python3 tools/recolector.py --port 8001`.
+The server binds to a private LAN address, writes
 `evidencias/m1-sonda.json` only for a valid token and report, and stops with
 Ctrl-C. It does not expose a port to the internet. This Kindle measurement is
 the remaining manual part of milestone M1.

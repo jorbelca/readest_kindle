@@ -1,0 +1,32 @@
+{
+  "hito": "M1",
+  "origen": "recolector",
+  "red": "lan",
+  "recibido_utc": "2026-12-01T09:51:51Z",
+  "user_agent": "Mozilla/5.0 (X11; U; Linux armv7l like Android; en-us) AppleWebKit/531.2+ (KHTML, like Gecko) Version/5.0 Safari/533.2+ Kindle/3.0+",
+  "caracteristicas": {
+    "es2015_sintaxis": false,
+    "modulos_es": false,
+    "custom_elements": false,
+    "shadow_dom": false,
+    "promesas": false,
+    "fetch": false,
+    "xhr": true,
+    "blob_arraybuffer": false,
+    "filereader": true,
+    "mutation_observer": false,
+    "typed_arrays": true,
+    "css_flexbox": false,
+    "css_grid": false,
+    "css_columnas": true,
+    "localstorage": true,
+    "eventos_tactiles": false
+  },
+  "pantalla": {
+    "ancho": 1072,
+    "alto": 1448,
+    "dpr": 1.7964072227478027,
+    "dpr_estimado": false
+  },
+  "rendimiento_img_ms": null
+}

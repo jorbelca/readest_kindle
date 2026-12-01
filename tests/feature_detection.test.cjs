@@ -146,3 +146,19 @@ test('exposes all 16 features required by the M1 evidence contract', () => {
 
   assert.deepEqual(actual, expected.slice().sort());
 });
+
+test('uses an explicit DPR estimate only when the browser does not report one', () => {
+  const screen = { width: 1072, height: 1448 };
+  assert.deepEqual(detectFeatures.getScreenMetrics({ screen, devicePixelRatio: 2 }), {
+    ancho: 1072,
+    alto: 1448,
+    dpr: 2,
+    dpr_estimado: false
+  });
+  assert.deepEqual(detectFeatures.getScreenMetrics({ screen }), {
+    ancho: 1072,
+    alto: 1448,
+    dpr: 1,
+    dpr_estimado: true
+  });
+});

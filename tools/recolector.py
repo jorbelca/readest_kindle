@@ -15,6 +15,7 @@ import tempfile
 import threading
 import zlib
 from datetime import datetime, timezone
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -104,13 +105,19 @@ def create_server(
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format_string: str, *args) -> None:
-            print(f"{self.address_string()} - {self.command} {urlsplit(self.path).path}")
+            status = args[1] if len(args) > 1 else "?"
+            print(f"{self.address_string()} - {self.command} "
+                  f"{urlsplit(self.path).path} -> {status}")
 
-        def _respond(self, status: int, body: bytes, content_type: str) -> None:
+        def _respond(
+            self, status: int, body: bytes, content_type: str, headers=()
+        ) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            for name, value in headers:
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(body)
 
@@ -120,11 +127,21 @@ def create_server(
             except ValueError:
                 return None
 
-        def _has_token(self, query: dict) -> bool:
-            values = query.get("token", [])
-            return len(values) == 1 and hmac.compare_digest(values[0], token)
+        def _has_token(self) -> bool:
+            cookies = SimpleCookie()
+            try:
+                cookies.load(self.headers.get("Cookie", ""))
+            except CookieError:
+                return False
+            supplied = cookies.get("m1_session")
+            return bool(supplied and hmac.compare_digest(supplied.value, token))
+
+        def _forbidden(self) -> None:
+            print("Solicitud rechazada: falta una cookie de sesión válida")
+            self._respond(403, b"sesion invalida", "text/plain; charset=utf-8")
 
         def _bad_request(self, message: str) -> None:
+            print(f"Informe rechazado: {message}")
             self._respond(400, message.encode("utf-8"), "text/plain; charset=utf-8")
 
         def do_GET(self) -> None:
@@ -159,11 +176,22 @@ def create_server(
             except OSError:
                 self._respond(404, b"recurso de sonda no disponible", "text/plain; charset=utf-8")
                 return
-            self._respond(200, body, entry[1])
+            headers = ()
+            if entry[0] == "kindle-readest-probe.html":
+                marker = b'<script src="feature-detection.js"></script>'
+                bootstrap = (
+                    b"<script>window.ReadestKindleCollectorEnabled = true;</script>"
+                    + marker
+                )
+                body = body.replace(marker, bootstrap, 1)
+                headers = (
+                    ("Set-Cookie", f"m1_session={token}; Path=/; HttpOnly; SameSite=Strict"),
+                )
+            self._respond(200, body, entry[1], headers)
 
         def _serve_image(self, query: dict) -> None:
-            if not self._has_token(query):
-                self._respond(403, b"token invalido", "text/plain; charset=utf-8")
+            if not self._has_token():
+                self._forbidden()
                 return
             try:
                 width = int(query.get("ancho", [""])[0])
@@ -175,8 +203,8 @@ def create_server(
             self._respond(200, body, "image/png")
 
         def _receive_report(self, query: dict) -> None:
-            if not self._has_token(query):
-                self._respond(403, b"token invalido", "text/plain; charset=utf-8")
+            if not self._has_token():
+                self._forbidden()
                 return
             payloads = query.get("payload", [])
             if len(payloads) != 1 or len(payloads[0]) > 16_384:
@@ -228,7 +256,7 @@ def create_server(
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Sirve y recoge la sonda M1 en la LAN.")
-    parser.add_argument("--port", type=int, default=0, help="puerto local (0 elige uno libre)")
+    parser.add_argument("--port", type=int, default=8000, help="puerto local (por defecto 8000)")
     args = parser.parse_args(argv)
     try:
         host = local_lan_ip()
@@ -236,7 +264,7 @@ def main(argv=None) -> int:
         server = create_server(token, EVIDENCE_PATH, host, args.port)
     except (OSError, RuntimeError, ValueError) as error:
         parser.error(str(error))
-    print(f"Abre esta URL en el Kindle: http://{host}:{server.server_port}/?token={token}")
+    print(f"Abre esta URL corta en el Kindle: http://{host}:{server.server_port}/")
     print("Para detener el recolector, pulsa Ctrl-C.")
     try:
         server.serve_forever()

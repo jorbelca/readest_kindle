@@ -80,19 +80,8 @@
       var userAgent = window.navigator && window.navigator.userAgent
         ? window.navigator.userAgent
         : '';
-      var token = queryValue('token');
       var contractFeatures = {};
-
-      function queryValue(name) {
-        var expression = new RegExp('[?&]' + name + '=([^&]*)');
-        var match = expression.exec(window.location.search);
-        if (!match) return '';
-        try {
-          return decodeURIComponent(match[1].replace(/\+/g, ' '));
-        } catch (error) {
-          return '';
-        }
-      }
+      var screenMetrics;
 
       document.getElementById('user-agent').textContent = userAgent || 'No disponible';
 
@@ -106,6 +95,7 @@
       }
 
       features = detector(window);
+      screenMetrics = detector.getScreenMetrics(window);
       for (i = 0; i < features.length; i += 1) {
         item = features[i];
         if (item.contract) contractFeatures[item.contract] = item.available;
@@ -118,7 +108,9 @@
 
       document.getElementById('screen-result').textContent =
         'Pantalla: ' + window.screen.width + ' × ' + window.screen.height
-        + ' px; DPR: ' + window.devicePixelRatio;
+        + ' px; DPR: ' + (screenMetrics.dpr_estimado
+          ? '1 (estimado; el navegador no informa devicePixelRatio)'
+          : screenMetrics.dpr);
 
       status = document.getElementById('storage-result');
       function updateStorageStatus(message) {
@@ -156,7 +148,8 @@
           'El navegador entregó el evento click al botón.';
       };
 
-      if (token && window.location.protocol === 'http:') {
+      if (window.ReadestKindleCollectorEnabled === true
+          && window.location.protocol === 'http:') {
         var controls = document.getElementById('collector-controls');
         var confirmLabel = document.getElementById('confirm-device-label');
         var reportButton = document.getElementById('send-report');
@@ -176,15 +169,15 @@
           document.getElementById('report-result').textContent =
             'Midiendo la carga de la imagen de prueba…';
           measureImage(function (duration) {
-            sendReport(token, contractFeatures, duration, confirmation);
+            sendReport(contractFeatures, duration, confirmation);
           });
         };
       }
 
       function measureImage(callback) {
         var image;
-        var width = window.screen.width;
-        var height = window.screen.height;
+        var width = screenMetrics.ancho;
+        var height = screenMetrics.alto;
         var started = new Date().getTime();
         if (typeof window.Image !== 'function') {
           callback(null);
@@ -197,19 +190,14 @@
         image.onerror = function () {
           callback(null);
         };
-        image.src = '/pantalla.png?token=' + encodeURIComponent(token)
-          + '&ancho=' + encodeURIComponent(width)
+        image.src = '/pantalla.png?ancho=' + encodeURIComponent(width)
           + '&alto=' + encodeURIComponent(height);
       }
 
-      function sendReport(tokenValue, characteristics, duration, confirmation) {
+      function sendReport(characteristics, duration, confirmation) {
         var payload = {
           caracteristicas: characteristics,
-          pantalla: {
-            ancho: window.screen.width,
-            alto: window.screen.height,
-            dpr: window.devicePixelRatio
-          },
+          pantalla: screenMetrics,
           rendimiento_img_ms: duration,
           confirmacion_usuario: confirmation
         };
@@ -220,11 +208,11 @@
         };
         receipt.onerror = function () {
           document.getElementById('report-result').textContent =
-            'El recolector rechazó la medición. Comprueba el token y vuelve a intentarlo.';
+            'No se confirmó la recepción. Mira el terminal del Mac para ver el estado HTTP y el motivo; '
+            + 'comprueba que el recolector siga ejecutándose y que abriste la URL corta actual.';
           document.getElementById('send-report').disabled = false;
         };
-        receipt.src = '/reporte?token=' + encodeURIComponent(tokenValue)
-          + '&payload=' + encodeURIComponent(JSON.stringify(payload));
+        receipt.src = '/reporte?payload=' + encodeURIComponent(JSON.stringify(payload));
       }
     }());
   </script>

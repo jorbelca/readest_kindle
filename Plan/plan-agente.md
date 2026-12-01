@@ -74,9 +74,9 @@ Cada hito indica qué cuenta, qué se hace, qué pruebas automáticas exige y qu
 
 **Qué cuenta:** datos reales del navegador del PW3. No requiere jailbreak y no modifica el dispositivo.
 
-1. **`tools/recolector.py`** (solo biblioteca estándar): sirve `probe/` por HTTP en la IP local y un puerto libre, imprime una URL con **token aleatorio**, y recibe el resultado por `GET /reporte?...` (con `new Image().src`, que funciona hasta en navegadores muy antiguos). Guarda `evidencias/m1-sonda.json` tomando el `user_agent` de la **cabecera HTTP**, no de lo que diga la página. Sin token válido responde 403 y no escribe nada.
+1. **`tools/recolector.py`** (solo biblioteca estándar): sirve `probe/` por HTTP en la IP local y un puerto libre e imprime una URL corta, sin token que haya que teclear. Al abrir la sonda, el recolector entrega el token aleatorio como cookie `HttpOnly`; la página envía el resultado por `GET /reporte?...` (con `new Image().src`, que funciona hasta en navegadores muy antiguos). Guarda `evidencias/m1-sonda.json` tomando el `user_agent` de la **cabecera HTTP**, no de lo que diga la página. Sin cookie de sesión válida responde 403 y no escribe nada.
 2. **Ampliar la sonda** para medir las 16 características del contrato, la pantalla (`ancho`, `alto`, `dpr`) y, como dato informativo, `rendimiento_img_ms` (carga de una imagen PNG gris del tamaño de pantalla servida por el recolector). Abierta desde `file://` sigue sin hacer ninguna petición de red.
-3. **Prueba hermética del recolector** (puerto 0, user agent de Kindle simulado): el JSON generado pasa `decidir_ruta.validar_sonda`; con token inválido responde 403 y no escribe.
+3. **Prueba hermética del recolector** (puerto 0, user agent de Kindle simulado): el JSON generado pasa `decidir_ruta.validar_sonda`; sin cookie de sesión válida responde 403 y no escribe.
 4. **[HUMANO]** El usuario abre la URL en el Navegador Experimental del Kindle, conectado a la misma Wi-Fi que el Mac.
 5. Si el Kindle no alcanza al Mac (por ejemplo, aislamiento de clientes del router): probar otra red. Si sigue sin funcionar, M1 manual: `origen: "manual"`, `red: "archivo"`, transcrito de la pantalla. La ruta C quedará «no evaluable» y se decide con el usuario.
 6. Ejecuta `python3 decidir_ruta.py` y pega la salida en la bitácora.
